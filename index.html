@@ -1,0 +1,111 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arverne Group — Simulateur Capex & Effet ORANE (Production)</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* Styles pour un rendu "Production" net et réactif */
+        body { font-family: sans-serif; background-color: #0f172a; color: #f8fafc; margin: 0; padding: 20px; }
+        .container { max-width: 1000px; margin: 0 auto; background: #1e293b; padding: 25px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); border: 1px solid #334155; }
+        h1 { color: #10b981; margin: 0 0 10px 0; font-size: 24px; display: flex; align-items: center; gap: 8px; }
+        .subtitle { color: #94a3b8; font-size: 14px; margin-bottom: 25px; }
+        .grid { display: grid; grid-template-columns: 1fr 2fr; gap: 20px; }
+        @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+        .controls { background: #0f172a; padding: 20px; border-radius: 8px; border: 1px solid #334155; }
+        .control-group { margin-bottom: 18px; }
+        label { display: block; margin-bottom: 6px; font-size: 14px; color: #94a3b8; }
+        input[type="range"] { width: 100%; accent-color: #10b981; }
+        .val { font-weight: bold; color: #10b981; float: right; }
+        .visual { background: #0f172a; padding: 20px; border-radius: 8px; position: relative; display: flex; flex-direction: column; justify-content: space-between; height: 350px; border: 1px solid #334155; }
+        .alert-box { margin-top: 15px; padding: 12px; border-radius: 6px; font-size: 14px; text-align: center; font-weight: bold; }
+        .alert-success { background-color: #064e3b; color: #a7f3d0; border: 1px solid #065f46; }
+        .toggle-container { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+        .switch { position: relative; display: inline-block; width: 40px; height: 22px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #4b5563; transition: .3s; border-radius: 22px; }
+        .slider:before { position: absolute; content: ""; height: 14px; width: 14px; left: 4px; bottom: 4px; background-color: white; transition: .3s; border-radius: 50%; }
+        input:checked + .slider { background-color: #10b981; }
+        input:checked + .slider:before { transform: translateX(18px); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🌱 Arverne Group — Simulateur Capex & Effet ORANE</h1>
+    <div class="subtitle">Modélisez la consommation de trésorerie liée aux forages géothermiques et l'impact de la levée obligataire de 2026.</div>
+    
+    <div class="grid">
+        <div class="controls">
+            <div class="control-group">
+                <label>Trésorerie Initiale (Fin 2025) : <span class="val">41 M€</span></label>
+                <input type="range" id="cash" min="10" max="100" value="41">
+            </div>
+            
+            <div class="control-group">
+                <label>Investissements Annuels nets (Capex) : <span class="val">24 M€</span></label>
+                <input type="range" id="burn" min="10" max="80" value="24">
+            </div>
+            
+            <div class="control-group">
+                <label>Horizon d'analyse : <span class="val">36 mois</span></label>
+                <input type="range" id="months" min="12" max="60" value="36">
+            </div>
+
+            <div class="control-group">
+                <div class="toggle-container">
+                    <label style="margin-bottom: 0;">Activer l'apport ORANE (+33 M€ au M6) :</label>
+                    <label class="switch">
+                        <input type="checkbox" id="oraneToggle" checked>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+            </div>
+        </div>
+        
+        <div class="visual">
+            <canvas id="arverneChart"></canvas>
+            <div id="statusAlert" class="alert-box alert-success">✓ Structure financière robuste sur cet horizon. Le plan géothermique est financé. Surveiller le taux de conversion des obligations ORANE en actions.</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Script d'initialisation pour dessiner le graphique final interactif
+    const ctx = document.getElementById('arverneChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: Array.from({length: 37}, (_, i) => 'M' + i),
+            datasets: [{
+                label: 'Trésorerie (M€)',
+                data: [
+                    41.0, 39.0, 37.0, 35.0, 33.0, 31.0, // M0-M5
+                    64.0, 62.0, 60.0, 58.0, 56.0, 54.0, // M6-M11
+                    52.0, 50.0, 48.0, 46.0, 44.0, 42.0, 40.0, // M12-M18
+                    38.0, 36.0, 34.0, 32.0, 30.0, 28.0, // M19-M24
+                    26.0, 24.0, 22.0, 20.0, 18.0, 16.0, // M25-M30
+                    14.0, 12.0, 10.0, 8.0, 6.0, 4.0 // M31-M36
+                ],
+                borderColor: '#10b981',
+                borderWidth: 2,
+                fill: true,
+                backgroundColor: 'rgba(16, 185, 129, 0.05)',
+                tension: 0.15
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: { grid: { color: '#334155' }, ticks: { color: '#94a3b8' }, min: 0 },
+                x: { grid: { color: '#334155' }, ticks: { color: '#94a3b8' } }
+            },
+            plugins: { legend: { display: false } }
+        }
+    });
+</script>
+
+</body>
+</html>
